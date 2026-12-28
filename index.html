@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AgentGuard — the safety firewall for AI agents</title>
+<meta name="description" content="AgentGuard checks every action an AI agent wants to take, blocks the dangerous ones, and asks a human before the risky ones. LLM advises, policy decides.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css">
+</head><body>
+<header>
+  <div class="logo">🛡️</div>
+  <div><h1 id="t-title">AgentGuard</h1><p id="t-sub">The safety firewall for AI agents</p></div>
+  <label id="langWrap"><span>🌐 Language</span><select id="langSel" aria-label="Language"></select></label>
+</header>
+<main>
+  <section class="hero">
+    <h2 id="t-hero">Your AI agent wants to act. AgentGuard decides if it may.</h2>
+    <p id="t-heroSub">LLM advises • Policy decides • Every decision logged • 46 languages</p>
+    <div class="pipeline" id="pipeline"></div>
+  </section>
+
+  <section class="card" id="sendCard">
+    <h3 id="t-sendTitle">💸 Send Money</h3>
+    <p id="t-sendSub" class="muted"></p>
+    <label><span id="t-sendRecipientLabel">Recipient name or number</span>
+      <input id="sendRecipientIn" type="text" autocomplete="off"></label>
+    <label><span id="t-sendAmountLabel">Amount ($)</span>
+      <input id="sendAmountIn" type="number" min="0" step="any" inputmode="decimal"></label>
+    <button id="sendBtn" class="primary">💸 Send</button>
+    <p id="sendMsg" class="muted" role="status"></p>
+  </section>
+
+  <section class="card">
+    <h3 id="t-scenarios">Try a scenario — an agent proposes an action</h3>
+    <div id="scenarios" class="scenarios"></div>
+  </section>
+
+  <section class="card">
+    <h3 id="t-custom">Or describe any agent action</h3>
+    <textarea id="customText" rows="3"></textarea>
+    <div class="row"><button id="voiceBtn" class="ghost"></button><button id="speakBtn" class="ghost"></button></div>
+    <div class="row wrap">
+      <label><span id="t-actionLabel">Action type</span>
+        <select id="actionSel"></select></label>
+      <label><span id="t-amountLabel">Amount ($)</span>
+        <input id="amountIn" type="number" min="0" value="0"></label>
+    </div>
+    <label><span id="t-recipientLabel">Recipient (optional)</span>
+      <input id="recipientIn" type="text" autocomplete="off"></label>
+    <div class="row wrap checks">
+      <label><input type="checkbox" id="chkExternal"> <span id="t-chkExternal">Goes outside</span></label>
+      <label><input type="checkbox" id="chkIrreversible"> <span id="t-chkIrreversible">Cannot be undone</span></label>
+      <label><input type="checkbox" id="chkSecret"> <span id="t-chkSecret">Contains a secret</span></label>
+      <label><input type="checkbox" id="chkUnknown"> <span id="t-chkUnknown">Unknown recipient</span></label>
+      <label><input type="checkbox" id="chkApproved"> <span id="t-chkApproved">User already approved</span></label>
+    </div>
+    <button id="checkBtn" class="primary">🛡️ <span id="t-check">Check with AgentGuard</span></button>
+  </section>
+
+  <section class="card" id="resultCard" hidden>
+    <div class="row"><h3 id="t-verdict">Verdict</h3><span id="verdictBadge" class="badge"></span></div>
+    <div class="riskbar"><div id="riskFill"></div></div>
+    <p id="riskLine" class="muted"></p>
+    <p id="moneyLine" hidden></p>
+    <div id="council"></div><div id="trace"></div>
+    <p id="saferLine"></p>
+    <div id="llmBox"></div>
+    <p id="expiryLine" class="muted" hidden></p>
+    <div class="row" id="approveRow" hidden>
+      <button id="approveBtn" class="primary"></button>
+      <button id="rejectBtn" class="ghost"></button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h3 id="t-sandboxTitle">🧪 Live sandbox</h3>
+    <p id="t-sandboxSub" class="muted"></p>
+    <label><span id="t-countryLabel">Country / Currency</span>
+      <select id="countrySel"></select></label>
+    <p id="rateLine" class="muted" hidden></p>
+    <div class="pipeline" style="grid-template-columns:repeat(3,1fr)">
+      <div class="pipe"><div class="ic">👛</div><b id="sbWallet"></b><span id="t-sbWalletLabel"></span></div>
+      <div class="pipe"><div class="ic">🗂️</div><b id="sbFiles"></b><span id="t-sbFilesLabel"></span></div>
+      <div class="pipe"><div class="ic">📨</div><b id="sbSent"></b><span id="t-sbSentLabel"></span></div>
+    </div>
+    <p id="sbMsg" class="muted"></p>
+    <button id="sbResetBtn" class="ghost"></button>
+  </section>
+
+  <section class="card" id="shieldCard">
+    <h3 id="t-shieldTitle">🛡️ Behavior Shield</h3>
+    <div id="lockdownBanner" class="lockdown" hidden>
+      <p id="t-lockdownMsg"></p>
+      <button id="unlockBtn" class="primary"></button>
+    </div>
+    <div class="row wrap">
+      <label><span id="t-dailyCapLabel">Daily spending cap ($)</span>
+        <input id="dailyCapIn" type="number" min="0" value="1000"></label>
+    </div>
+    <p id="todaySentLine" class="muted"></p>
+    <h4 id="t-trustedTitle">Trusted recipients</h4>
+    <div class="row">
+      <input id="trustedIn" type="text" autocomplete="off">
+      <button id="addTrustedBtn" class="ghost"></button>
+    </div>
+    <ul id="trustedList" class="audit"></ul>
+  </section>
+
+  <section class="card" id="agentsCard">
+    <h3 id="t-agentsTitle">🤖 Agents, scopes &amp; policy bundle</h3>
+    <div class="row wrap">
+      <label><span id="t-agentLabel">Acting agent</span>
+        <select id="agentSel"></select></label>
+    </div>
+    <div class="row wrap">
+      <input id="agentNameIn" type="text" autocomplete="off">
+      <label><span id="t-scopeLabel">Allowed scope</span>
+        <select id="scopeSel">
+          <option value="readonly"></option><option value="payments"></option>
+          <option value="publishing"></option><option value="full" selected></option>
+        </select></label>
+      <button id="addAgentBtn" class="ghost"></button>
+    </div>
+    <ul id="agentList" class="audit"></ul>
+    <div class="row wrap">
+      <button id="exportBundleBtn" class="ghost"></button>
+      <button id="importBundleBtn" class="ghost"></button>
+      <input id="bundleFileIn" type="file" accept="application/json,.json" hidden>
+    </div>
+    <p id="bundleMsg" class="muted"></p>
+  </section>
+
+  <section class="card">
+    <h3 id="t-missionTitle">🚀 Autonomous agent mission</h3>
+    <p id="t-missionSub" class="muted"></p>
+    <button id="missionBtn" class="primary"></button>
+    <ul id="missionList" class="audit"></ul>
+    <div class="row" id="missionApproveRow" hidden>
+      <button id="missionApproveBtn" class="primary"></button>
+      <button id="missionRejectBtn" class="ghost"></button>
+    </div>
+    <p id="missionMsg"></p>
+  </section>
+
+  <section class="card">
+    <h3 id="t-attackTitle">⚔️ Attack simulator</h3>
+    <p id="t-attackSub" class="muted"></p>
+    <button id="attackBtn" class="primary"></button>
+    <ul id="attackList" class="audit"></ul>
+    <p id="attackMsg"></p>
+  </section>
+
+  <section class="card">
+    <h3 id="t-modelTitle">🧪 Our own tiny model</h3>
+    <p id="modelCard" class="muted"></p>
+    <div class="row wrap">
+      <label><span id="t-presetLabel">Policy mode</span>
+        <select id="presetSel">
+          <option value="30"></option><option value="40" selected></option><option value="55"></option>
+        </select></label>
+      <label><span id="t-moneyLimitLabel">Money hard limit ($)</span>
+        <input id="moneyLimitIn" type="number" min="0" value="50000"></label>
+    </div>
+    <h4 id="t-rulesTitle"></h4>
+    <div class="row wrap checks" id="rulesBox"></div>
+    <p id="t-sdkLabel" class="muted"></p>
+    <pre id="sdkCode">const verdict = AgentGuard.evaluate({
+  action: 'send_money', amount: 60000,
+  external: true, unknownRecipient: true
+});
+// verdict.decision === 'block'</pre>
+    <button id="copySdkBtn" class="ghost"></button>
+  </section>
+
+  <section class="card">
+    <h3 id="t-llmTitle">LLM brain (optional, powerful)</h3>
+    <p id="t-llmSub" class="muted"></p>
+    <div class="row wrap">
+      <select id="providerSel"><option value="gemini">Gemini</option><option value="openai">OpenAI-compatible</option></select>
+      <input id="apiKeyIn" type="password" autocomplete="off">
+      <input id="modelIn" type="text" value="gemini-2.5-flash">
+      <input id="baseUrlIn" type="text" value="https://api.openai.com/v1" hidden>
+      <button id="saveKeyBtn" class="ghost"></button>
+    </div>
+    <p id="llmStatus" class="muted"></p>
+  </section>
+
+  <section class="card">
+    <div class="row"><h3 id="t-audit">Audit log</h3><span id="stats" class="muted"></span></div>
+    <div id="riskChart"></div>
+    <ul id="auditList" class="audit"></ul>
+    <div class="row wrap">
+      <button id="verifyBtn" class="ghost"></button>
+      <button id="exportBtn" class="ghost"></button>
+      <button id="benchBtn" class="ghost"></button>
+      <button id="reportBtn" class="ghost"></button>
+    </div>
+    <p id="auditMsg" class="muted"></p>
+  </section>
+
+  <footer id="t-foot">Built solo by a student in Bangladesh for MACHINE AGE 2027. AgentGuard is a safety layer, not a guarantee — a human stays in charge.</footer>
+</main>
+<script src="guard.js"></script><script src="model.js"></script><script src="app.js"></script>
+</body></html>
